@@ -1,0 +1,109 @@
+name: Publish Rushes
+on:
+  push:
+    branches: [main]
+    paths: [release.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rushes-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'dynumo/Rushes-Releases' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Read the version and package commit
+        id: release
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          m = json.loads(Path('release.json').read_text())
+          assert re.fullmatch(r'v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)', m['tag'])
+          assert re.fullmatch(r'[0-9a-f]{40}', m['packages'])
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              print('tag=' + m['tag'], file=f)
+              print('commit=' + m['packages'], file=f)
+          PY
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ steps.release.outputs.commit }}
+          path: packages
+          persist-credentials: false
+          lfs: false
+      - name: Verify the four packages and prepare their checksums
+        run: |
+          python3 - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          import json
+          m = json.loads(Path('release.json').read_text())
+          assets = {'Rushes-Setup-x64.exe','Rushes-Windows.zip','Rushes-Linux.tar.gz','Rushes-macOS.tar.gz'}
+          assert set(m['sha256']) == assets
+          output = Path('downloads')
+          output.mkdir()
+          with (output / 'SHA256SUMS.txt').open('w') as table:
+              for name in sorted(assets):
+                  path = Path('packages') / name
+                  assert path.is_file() and not path.is_symlink() and 0 < path.stat().st_size < 100 * 1024 * 1024
+                  data = path.read_bytes()
+                  checksum = sha256(data).hexdigest()
+                  assert checksum == m['sha256'][name], name
+                  print(f'{checksum}  {name}', file=table)
+                  (output / name).write_bytes(data)
+          PY
+      - name: Upload, verify and publish this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Rushes $TAG" --notes-file NOTES.md downloads/*
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "'"$TAG"'" and .draft)' > "$RUNNER_TEMP/release.json"
+          python3 - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          import json, os
+          info = json.loads((Path(os.environ['RUNNER_TEMP']) / 'release.json').read_text())
+          expected = {p.name: 'sha256:' + sha256(p.read_bytes()).hexdigest() for p in Path('downloads').iterdir()}
+          assert info['draft'] and len(info['assets']) == len(expected)
+          assert {a['name']: a['digest'] for a in info['assets']} == expected
+          PY
+          gh release edit "$TAG" --draft=false --latest
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify anonymous downloads and a live update check
+        run: |
+          set -euo pipefail
+          base="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
+          mkdir verify
+          cd verify
+          jq -r '.sha256 | to_entries | sort_by(.key)[] | "\(.value)  \(.key)"' ../release.json > expected.txt
+          for name in Rushes-Setup-x64.exe Rushes-Windows.zip Rushes-Linux.tar.gz Rushes-macOS.tar.gz SHA256SUMS.txt; do
+            curl --retry 4 --retry-all-errors --proto '=https' --fail --silent --show-error --location -o "$name" "$base/$name"
+          done
+          sha256sum -c expected.txt
+          cmp SHA256SUMS.txt expected.txt
+          tar -xzf Rushes-Linux.tar.gz rushes/rushes
+          version=$(jq -r '.tag | ltrimstr("v")' ../release.json)
+          test "$(./rushes/rushes --version)" = "rushes $version"
+          for attempt in 1 2 3 4; do
+            if ./rushes/rushes update | grep -F "Rushes $version is up to date."; then exit 0; fi
+            sleep 5
+          done
+          exit 1

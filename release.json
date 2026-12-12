@@ -1,0 +1,10 @@
+{
+  "tag": "v0.2.1",
+  "packages": "b32ae661d98a34058e89a3a70b736d823a0c9f44",
+  "sha256": {
+    "Rushes-Linux.tar.gz": "e713b9c579c900990b745a048cb20d9a5afbd86f2e12e6a125bc9080733de1a0",
+    "Rushes-Setup-x64.exe": "5a6c94f9d47f20c259fe85e01ee3bc8ef74f08dcee8da60999fab35de332df7f",
+    "Rushes-Windows.zip": "607ccc44cef45bfc5da00fb36fe740ed891d55c0c64e9524d63a9ea92105caf3",
+    "Rushes-macOS.tar.gz": "dd7dd8860d3b024b1391d4ca9ff013587dd1bf4694e06f8f392d004f9ee97134"
+  }
+}
