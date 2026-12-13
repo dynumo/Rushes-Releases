@@ -64,19 +64,61 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ steps.release.outputs.tag }}
         run: |
-          set -euo pipefail
-          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Rushes $TAG" --notes-file NOTES.md downloads/*
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "'"$TAG"'" and .draft)' > "$RUNNER_TEMP/release.json"
           python3 - <<'PY'
-          from pathlib import Path
           from hashlib import sha256
-          import json, os
-          info = json.loads((Path(os.environ['RUNNER_TEMP']) / 'release.json').read_text())
-          expected = {p.name: 'sha256:' + sha256(p.read_bytes()).hexdigest() for p in Path('downloads').iterdir()}
-          assert info['draft'] and len(info['assets']) == len(expected)
-          assert {a['name']: a['digest'] for a in info['assets']} == expected
+          from pathlib import Path
+          import json, os, re, subprocess, time
+
+          tag = os.environ['TAG']
+          title = 'Rushes ' + tag
+          releases = 'repos/' + os.environ['GITHUB_REPOSITORY'] + '/releases'
+          manifest = json.loads(Path('release.json').read_text())
+          target = manifest.get('resume_from', os.environ['GITHUB_SHA'])
+          assert re.fullmatch(r'[a-f0-9]{40}', target)
+          files = sorted(Path('downloads').iterdir())
+          expected = {p.name: 'sha256:' + sha256(p.read_bytes()).hexdigest() for p in files}
+          notes = Path('NOTES.md').read_text().strip()
+
+          def api(path, body=None):
+              command = ['gh', 'api', path, '-H', 'Cache-Control: no-cache']
+              if body is not None:
+                  command.extend(['--method', 'PATCH', '--input', '-'])
+              return json.loads(subprocess.check_output(command, input=json.dumps(body).encode() if body is not None else None))
+
+          def find():
+              matches = [x for x in api(releases + '?per_page=100')
+                         if x.get('tag_name') == tag or (x['draft'] and x.get('target_commitish') == target and x.get('name') == title)]
+              assert len(matches) <= 1, 'Ambiguous release. Review the draft before retrying.'
+              return matches[0] if matches else None
+
+          found = find()
+          if not found and 'resume_from' not in manifest:
+              subprocess.run(['gh', 'release', 'create', tag, '--draft', '--target', target,
+                              '--title', title, '--notes-file', 'NOTES.md', *map(str, files)], check=True)
+          # GitHub can take a few seconds to list a newly uploaded draft.
+          for _ in range(12):
+              if found:
+                  break
+              time.sleep(3)
+              found = find()
+          assert found, 'Could not locate this draft. No additional release was created.'
+          endpoint = releases + '/' + str(int(found['id']))
+          for _ in range(12):
+              info = api(endpoint)
+              assert info['tag_name'] == tag and info['name'] == title and not info['prerelease']
+              assert info['target_commitish'] == target, 'Unexpected release commit'
+              assert info['body'].replace(chr(13), '').strip() == notes, 'Check release notes'
+              files_ok = len(info['assets']) == len(expected) and all(a['state']=='uploaded' for a in info['assets'])
+              if files_ok and {a['name']: a.get('digest') for a in info['assets']} == expected:
+                  break
+              time.sleep(3)
+          else:
+              raise RuntimeError('Release asset size, count or digest mismatch')
+          if info['draft']:
+              info = api(endpoint, {'draft': False, 'make_latest': 'true'})
+          assert info['tag_name'] == tag and not info['draft']
+          print('Verified release', info['html_url'])
           PY
-          gh release edit "$TAG" --draft=false --latest
   verify:
     needs: publish
     runs-on: ubuntu-latest

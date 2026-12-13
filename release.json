@@ -6,5 +6,6 @@
     "Rushes-Setup-x64.exe": "6dc910f662b91546e7d9ba911ca8c5d7fde875ea848a548f7c7e0320a2db841b",
     "Rushes-Windows.zip": "715db6c35ecd9c4780f0b97bcc1979e3e032afa439950297d9e7785336b9d45d",
     "Rushes-macOS.tar.gz": "d145b0cf9063b8f94c97741f6f914a1e3cb5aa4120c6060169cdef45e13585b3"
-  }
+  },
+  "resume_from": "f7d846ccfc18cfa1285eed91d22caae234cc7346"
 }
