@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Rushes lighthouse</title>
+  <defs>
+    <linearGradient id="night" x2="0" y2="1">
+      <stop stop-color="#183343"/><stop offset="1" stop-color="#09131F"/>
+    </linearGradient>
+    <linearGradient id="light">
+      <stop stop-color="#FFB545"/><stop offset="1" stop-color="#FFF3BA"/>
+    </linearGradient>
+    <clipPath id="tower"><path d="M134 109h38l16 77h-70Z"/></clipPath>
+  </defs>
+  <rect x="3" y="3" width="250" height="250" rx="56" fill="url(#night)" stroke="#315161" stroke-width="4"/>
+  <!-- The strand of light doubles as a short strip of film. -->
+  <path d="M29 45 123 73V86L29 135Z" fill="url(#light)"/>
+  <path fill="#142836" d="M38 56l11 3v8l-11-2zm21 6 9 3v6l-9-2zm18 6 8 2v5l-8-1zm16 4 6 2v4l-6-1zM38 111l11-5v9l-11 6zm21-9 9-4v7l-9 5zm18-8 8-3v5l-8 4zm16-7 6-2v4l-6 3z"/>
+  <path fill="#ffcf72" d="M182 74l45-13v42l-45-17z" opacity=".72"/>
+  <path fill="#F0FAF8" d="M121 60q-2 0 0-2l24-18v-6a8 8 0 0 1 16 0v6l24 18q2 2 0 2Z"/>
+  <rect x="133" y="68" width="40" height="22" rx="4" fill="#FFD579"/>
+  <rect x="116" y="97" width="74" height="12" rx="5" fill="#F0FAF8"/>
+  <g clip-path="url(#tower)">
+    <path fill="#F0FAF8" d="M111 109h83v82h-83z"/>
+    <path fill="#9ACFCF" d="M159 109h35v82h-31z"/>
+    <path fill="#122534" d="m111 145 80-39v25l-80 40z"/>
+  </g>
+  <path fill="#68E2C9" d="M30 185c32-47 62-33 92-15 38 23 61 22 104-1-31 46-70 51-111 25-30-19-52-28-85-9z"/>
+  <path fill="#68E2C9" d="M44 207c37-38 59 0 103 11-50 7-61-24-103-11z" opacity=".76"/>
+</svg>

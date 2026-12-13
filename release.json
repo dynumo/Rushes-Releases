@@ -1,10 +1,10 @@
 {
-  "tag": "v0.2.1",
-  "packages": "b32ae661d98a34058e89a3a70b736d823a0c9f44",
+  "tag": "v0.3.0",
+  "packages": "bdbb07d74274f66b8d755e874d7b8a3fcadaba6e",
   "sha256": {
-    "Rushes-Linux.tar.gz": "e713b9c579c900990b745a048cb20d9a5afbd86f2e12e6a125bc9080733de1a0",
-    "Rushes-Setup-x64.exe": "5a6c94f9d47f20c259fe85e01ee3bc8ef74f08dcee8da60999fab35de332df7f",
-    "Rushes-Windows.zip": "607ccc44cef45bfc5da00fb36fe740ed891d55c0c64e9524d63a9ea92105caf3",
-    "Rushes-macOS.tar.gz": "dd7dd8860d3b024b1391d4ca9ff013587dd1bf4694e06f8f392d004f9ee97134"
+    "Rushes-Linux.tar.gz": "36d4c5240a77241e2465ca0cabb291e9c96627bbe30126e03ff0961700e19941",
+    "Rushes-Setup-x64.exe": "6dc910f662b91546e7d9ba911ca8c5d7fde875ea848a548f7c7e0320a2db841b",
+    "Rushes-Windows.zip": "715db6c35ecd9c4780f0b97bcc1979e3e032afa439950297d9e7785336b9d45d",
+    "Rushes-macOS.tar.gz": "d145b0cf9063b8f94c97741f6f914a1e3cb5aa4120c6060169cdef45e13585b3"
   }
 }
